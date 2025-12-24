@@ -1,0 +1,82 @@
+Playwright + Cucumber Framework Guide
+
+Purpose: E2E/UI tests for the Testers Talk Banking practice site using Playwright + Cucumber + TypeScript with Allure reporting.
+Prereqs: Node 18+, npm. Install deps with npm install in repo root.
+Key scripts: npm test (Playwright specs in tests/), npm run cucumber (Cucumber features in features/).
+Project Structure
+
+package.json: dependencies and scripts.
+playwright.config.ts: global Playwright settings, reporters, projects.
+cucumber.js: Cucumber CLI config + Allure formatter.
+features/: Gherkin feature files.
+transaction.feature, withdrawalTransaction.feature.
+transactionSteps.ts: step bindings.
+hooks.ts: browser/context lifecycle and screenshots on failure.
+pages/: Page Objects (BasePage.ts, LoginPage.ts, AccountPage.ts).
+tests/: Playwright test specs (transaction-test.spec.ts, banking-test.spec.ts, example.spec.ts).
+How It Works (Flow)
+
+Hooks spin up a Chromium browser before all tests and create a new context/page before each scenario; screenshots attach on failure.
+Background/Scenario steps in feature files map to functions in transactionSteps.ts.
+Steps delegate to page objects for reusable actions (login, navigation, transfers).
+Assertions use Playwright’s expect.
+Reports: Playwright HTML report in playwright-report/; Cucumber + Allure in allure-results/ (generate report with npx allure generate allure-results --clean && npx allure open).
+Quick Start (Run)
+
+Install: npm install
+Run Cucumber suite: npm run cucumber
+Run Playwright specs: npm test
+Headed mode locally: set env HEADLESS=false (Playwright) or HEADLESS=false for Cucumber via hooks.
+Adding a New Feature (Gherkin)
+
+Create <name>.feature with Background for login and a Scenario using clear Given/When/Then.
+Example:
+Feature: Balance inquiry
+
+  Background:
+    Given I navigate to the practice site
+    When I login with username "TestersTalk" and password "TestersTalk" and app "Banking"
+    Then the Banking landing page should be opened
+
+  Scenario: View current balance
+    When I click the Quick Transactions link
+    And I select transaction type "Balance Inquiry"
+    Then the account balance should be visible
+Bind new steps in transactionSteps.ts. Reuse page objects when possible.
+Sample Prompt (to auto-generate a new feature + steps)
+
+“Create a Cucumber feature balanceInquiry.feature with a background that logs into the Banking app and a scenario that selects Quick Transactions → Balance Inquiry and verifies the balance shows. Add matching step definitions in transactionSteps.ts reusing LoginPage and BasePage patterns, with Playwright role-based locators and fallbacks similar to existing steps.”
+Page Objects Overview
+
+BasePage.ts: wrapper for click/fill/wait/goto/screenshot helpers.
+LoginPage.ts: selectors for username/password/login; login(user, pass) waits for network idle.
+AccountPage.ts: navigation to accounts, transfer action, success verification.
+Hooks Overview (hooks.ts)
+
+BeforeAll: launch Chromium (headless by default; CI gets no-sandbox flags).
+Before: create fresh context/page; optional session reuse if BASE_URL, USERNAME, PASSWORD provided (can be skipped with @no-session-reuse tag).
+After: on failure, attach screenshot; close context.
+AfterAll: close browser.
+Assertions & Locators
+
+Prefer getByRole/getByLabel; provide fallbacks (id, placeholder, generic selectors).
+Example: heading checks allow fuzzy text with regex to handle special characters in the practice site.
+Troubleshooting
+
+Timeouts: steps use generous timeouts; adjust in config or per call if needed.
+Flaky selectors: add multiple locator strategies as seen in transactionSteps.ts.
+Reports missing: ensure tests ran; regenerate Allure report if folder cleared.
+ASCII Flow Diagram
+
+[Feature files] -> [Step definitions] -> [Page Objects] -> [Playwright browser]
+       |                |                    |
+       |                |                    +--> Actions/assertions
+       |                +--> Hooks (setup/teardown, context/page, screenshots)
+       +--> Cucumber runner (Allure) / Playwright runner (HTML report)
+Good Practices
+
+Keep scenarios focused and readable; one behavior per scenario.
+Centralize selectors in page objects where possible; keep fallbacks in steps only when needed.
+Add comments sparingly, only for non-obvious logic (e.g., fallback locators).
+Tag scenarios if you later add tags; use --tags to filter.
+Commit generated reports only if desired; allure-results/ and playwright-report/ are ignored by default.

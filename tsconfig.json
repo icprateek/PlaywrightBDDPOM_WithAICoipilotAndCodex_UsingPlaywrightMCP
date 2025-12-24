@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "lib": ["ES2020", "DOM"],
+    "strict": true,
+    "esModuleInterop": true,
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "outDir": "./dist",
+    "types": ["node", "playwright", "@cucumber/cucumber"]
+  },
+  "include": ["features/**/*.ts", "pages/**/*.ts", "tests/**/*.ts"]
+}
